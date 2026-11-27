@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>专注计时器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23667eea'/%3E%3Cpath d='M12 7v5.2l3.4 2' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+:root{
+  --pri:#667eea;--pri-d:#4f46e5;--pri-soft:#eef2ff;
+  --ok:#10b981;--warn:#f59e0b;--bad:#ef4444;--teal:#0d9488;
+  --ink:#101828;--ink2:#475467;--muted:#98a2b3;
+  --bg:#f5f7fb;--card:#ffffff;--line:#e9edf4;--ring:#eef1f7;
+  --r:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);min-height:100vh;padding:22px 16px 64px;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(900px 520px at 8% -10%,color-mix(in srgb,var(--pri) 20%,transparent) 0%,transparent 62%),
+    radial-gradient(760px 460px at 102% 0%,color-mix(in srgb,var(--ok) 14%,transparent) 0%,transparent 58%),
+    linear-gradient(180deg,#fcfdff 0%,var(--bg) 38%);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:560px;margin:0 auto}
+svg{display:block}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:8px}
+
+/* ---------- header ---------- */
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:0 4px;margin-bottom:16px}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-size:27px;font-weight:800;letter-spacing:-.025em;line-height:1.15;margin-top:5px}
+.tagline{font-size:13px;color:var(--ink2);margin-top:6px}
+.daybox{text-align:right;flex:none;padding-bottom:2px}
+.daybox span{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.daybox b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+/* ---------- tool row ---------- */
+.tools{display:flex;gap:7px;margin-bottom:12px}
+.tool{
+  flex:1;min-width:0;height:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  background:#fff;border:1px solid var(--line);border-radius:13px;color:var(--ink2);
+  font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;padding:0 6px;
+  box-shadow:0 1px 2px rgba(16,24,40,.04);transition:border-color .18s,color .18s,transform .18s;
+}
+.tool:hover{border-color:color-mix(in srgb,var(--pri) 40%,#fff);color:var(--pri)}
+.tool:active{transform:scale(.97)}
+.tool svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tool .ic-filled{fill:currentColor;stroke:none}
+.tool.muted{color:var(--muted)}
+.tool .strike{display:none}
+.tool.muted .strike{display:block}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;
+  box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -18px rgba(16,24,40,.18);
+}
+.addcard{margin-bottom:12px}
+.cardhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.cardhead h2{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.cardhead .tip{font-size:11.5px;color:var(--muted)}
+
+/* add row */
+.addrow{display:flex;gap:8px;align-items:center;margin-top:11px}
+.inp{
+  flex:1;min-width:0;height:46px;border:1px solid var(--line);border-radius:12px;
+  padding:0 13px;font-size:16px;color:var(--ink);background:#fff;outline:none;transition:.18s;
+}
+.inp::placeholder{color:#b4bccb}
+.inp:focus{border-color:color-mix(in srgb,var(--pri) 60%,#fff);box-shadow:0 0 0 3px var(--pri-soft)}
+.minbox{display:flex;align-items:center;height:46px;border:1px solid var(--line);border-radius:12px;padding:0 9px;flex:none;background:#fff}
+.minbox input{
+  width:42px;height:100%;border:none;outline:none;background:transparent;text-align:center;
+  font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);
+  -moz-appearance:textfield;
+}
+.minbox input::-webkit-outer-spin-button,.minbox input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.minbox span{font-size:12px;color:var(--muted);padding-left:1px}
+
+/* buttons */
+.btn{
+  height:46px;padding:0 17px;border:1px solid transparent;border-radius:12px;font-size:14px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;flex:none;
+  transition:background .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s;
+}
+.btn:active{transform:scale(.975)}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn .ic-filled{fill:currentColor;stroke:none}
+.btn-pri{background:var(--pri);color:#fff;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--pri) 75%,transparent)}
+.btn-pri:hover{background:var(--pri-d)}
+.btn-soft{background:#f2f4f7;color:var(--ink2)}
+.btn-soft:hover{background:#e9edf3;color:var(--ink)}
+.btn-ok{background:#ecfdf5;color:#047857;border-color:#d1fae5}
+.btn-ok:hover{background:#dcfce7}
+.btn-warn{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.btn-warn:hover{background:#fef3c7}
+.btn-ghost{background:transparent;color:var(--muted);border-color:var(--line)}
+.btn-ghost:hover{color:var(--ink2);border-color:#d7dde7}
+.btn.wide{width:100%;margin-top:8px}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{
+  flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;
+  font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;transition:.16s;
+}
+.chip:hover{border-color:color-mix(in srgb,var(--pri) 40%,#fff);color:var(--pri)}
+.chip.on{background:var(--pri-soft);border-color:color-mix(in srgb,var(--pri) 35%,#fff);color:var(--pri-d)}
+.chip.on::after{content:" ✓"}
+
+.scenes{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.scene{
+  padding:6px 10px;border-radius:8px;border:none;background:#f6f8fc;
+  font-size:12px;color:var(--muted);cursor:pointer;transition:.16s;
+}
+.scene:hover{background:var(--pri-soft);color:var(--pri-d)}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:13px 4px;margin-bottom:12px;text-align:center}
+.st{position:relative;min-width:0}
+.st+.st::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:1px;background:var(--line)}
+.st b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.2}
+.st span{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ---------- timer ---------- */
+.timer{position:relative;overflow:hidden;padding:16px 16px 14px;margin-bottom:12px}
+.timer::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(420px 240px at 50% -25%,color-mix(in srgb,var(--cur) 12%,transparent),transparent 72%);
+  transition:background .4s;
+}
+.timer.m-idle{--cur:#93a1b5;--cur-soft:#f1f4f9}
+.timer.m-work{--cur:var(--pri);--cur-soft:var(--pri-soft)}
+.timer.m-over{--cur:var(--bad);--cur-soft:#fef2f2}
+.timer.m-brk{--cur:var(--ok);--cur-soft:#ecfdf5}
+.timer.m-lbrk{--cur:var(--teal);--cur-soft:#f0fdfa}
+
+.modebar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mode{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+  background:var(--cur-soft);color:var(--cur);font-size:11.5px;font-weight:700;letter-spacing:.01em;
+  transition:.3s;
+}
+.mode .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.modebar .counter{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.tname{
+  position:relative;text-align:center;font-size:15px;font-weight:700;margin:12px 0 2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;min-height:21px;color:var(--ink);
+}
+
+.ringwrap{position:relative;width:226px;height:226px;margin:6px auto 0}
+@media(max-width:400px){.ringwrap{width:198px;height:198px}}
+.ringsvg{width:100%;height:100%}
+.rbg{fill:none;stroke:var(--ring);stroke-width:9}
+.rfg{
+  fill:none;stroke:var(--cur);stroke-width:9;stroke-linecap:round;
+  stroke-dasharray:540.35;stroke-dashoffset:540.35;
+  transform:rotate(-90deg);transform-origin:100px 100px;
+  transition:stroke-dashoffset .3s linear,stroke .3s;
+  filter:drop-shadow(0 2px 8px color-mix(in srgb,var(--cur) 45%,transparent));
+}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.tnum{
+  font-size:50px;font-weight:800;letter-spacing:-.035em;line-height:1;color:var(--cur);
+  font-variant-numeric:tabular-nums;transition:color .3s;
+}
+@media(max-width:400px){.tnum{font-size:44px}}
+.tsub{font-size:11.5px;color:var(--muted);margin-top:7px;max-width:170px;text-align:center;line-height:1.4}
+
+/* num view */
+.numview{padding:18px 0 4px;text-align:center}
+.numview .tnum.big{font-size:64px;letter-spacing:-.04em}
+@media(max-width:400px){.numview .tnum.big{font-size:54px}}
+.track{height:6px;border-radius:999px;background:var(--ring);margin:16px auto 10px;max-width:320px;overflow:hidden}
+.track .fill{height:100%;width:0;border-radius:999px;background:var(--cur);transition:width .3s linear,background .3s}
+
+/* bar view */
+.barview{padding:14px 0 2px;text-align:center}
+.barview .bigtime{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--cur);line-height:1.1}
+@media(max-width:400px){.barview .bigtime{font-size:36px}}
+.bar{height:16px;border-radius:10px;background:var(--ring);margin:16px 0 8px;overflow:hidden;position:relative}
+.bar .fill{height:100%;width:0;border-radius:10px;background:var(--cur);transition:width .3s linear,background .3s}
+.barmeta{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* controls */
+.ctrls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px;position:relative}
+.ctrls .btn{min-width:84px}
+.hint{position:relative;text-align:center;font-size:11.5px;color:var(--muted);margin-top:11px;line-height:1.5}
+
+/* ---------- task list ---------- */
+.list{margin-top:2px}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:26px 12px;background:#fff;border:1px dashed #e3e8f1;border-radius:14px;line-height:1.7}
+.item{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;background:#fff;
+  border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer;
+  transition:border-color .2s,box-shadow .2s,background .2s,opacity .2s;
+}
+.item:hover{border-color:#dfe5ee}
+.item.now{border-color:color-mix(in srgb,var(--pri) 55%,#fff);box-shadow:0 0 0 3px var(--pri-soft)}
+.item.over{background:#fffafa;border-color:#fbd5d5}
+.item.done{opacity:.62}
+.item.done .tname2{text-decoration:line-through;color:var(--ink2)}
+.badge{
+  width:30px;height:30px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:#f2f4f7;color:#8b95a5;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.badge svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.item.now .badge{background:var(--pri);color:#fff}
+.item.over .badge{background:#fee2e2;color:#b91c1c}
+.item.done .badge{background:#ecfdf5;color:#04836b}
+.tinfo{flex:1;min-width:0}
+.tname2{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.tmeta{font-size:11.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.tline{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px;font-size:11.5px;line-height:1.65;color:#8b95a5;font-variant-numeric:tabular-nums;align-items:baseline}
+.tline em{font-style:normal;color:#5b6577;font-weight:600;font-size:10.5px;letter-spacing:.03em;margin-right:3px}
+.ptag{padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:700;background:#f4f6fa;color:#77839a}
+.ptag.late{background:#fef2f2;color:#b91c1c}
+.ptag.early{background:#ecfdf5;color:#047857}
+.ptag.warn{background:#fffbeb;color:#b45309}
+.cardtime{font-size:12px;color:#8b95a5;margin:-2px 0 10px;line-height:1.7;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:center}
+.cardtime em{font-style:normal;color:#5b6577;font-weight:600;font-size:11px;letter-spacing:.03em;margin-right:3px}
+.sumtime{font-size:12px;color:#6b7789;line-height:1.7;margin:-4px 0 12px;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:2px;flex:none}
+.ibtn{
+  width:42px;height:42px;border:none;background:transparent;border-radius:9px;color:#a2abb9;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.16s;
+}
+.ibtn:hover{background:#f4f6fa;color:var(--pri)}
+.ibtn.del:hover{background:#fef2f2;color:var(--bad)}
+.ibtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ibtn .ic-filled{fill:currentColor;stroke:none}
+
+/* ---------- veil / modal ---------- */
+.veil{
+  position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;
+  background:rgba(16,24,40,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto;
+}
+.veil.show{display:flex;animation:veilIn .22s ease}
+@keyframes veilIn{from{opacity:0}to{opacity:1}}
+
+.bcard{
+  width:100%;max-width:360px;background:#fff;border-radius:22px;padding:22px 20px 18px;text-align:center;
+  box-shadow:0 30px 70px -24px rgba(16,24,40,.5);animation:popIn .26s cubic-bezier(.2,.9,.3,1.1);
+}
+@keyframes popIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.mchip{display:inline-block;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:700;background:#ecfdf5;color:#04836b}
+.btime{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1.05;margin:10px 0 4px;color:#059669}
+.bcard.long .btime{color:var(--teal)}
+.btrack{height:6px;border-radius:999px;background:var(--ring);overflow:hidden;margin:12px 0 14px}
+.bfill{height:100%;width:100%;border-radius:999px;background:#10b981;transition:width .3s linear}
+.bcard.long .bfill{background:var(--teal)}
+.bmsg{font-size:13px;color:var(--ink2);line-height:1.7}
+.bnext{font-size:12px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid var(--line);line-height:1.5}
+.bctrls{display:flex;gap:8px;margin-top:14px}
+.bctrls .btn{flex:1;padding:0 10px}
+
+/* ---------- drawer ---------- */
+.drbg{position:fixed;inset:0;background:rgba(16,24,40,.4);z-index:70;opacity:0;transition:opacity .25s;backdrop-filter:blur(2px)}
+.drbg.show{opacity:1}
+.drawer{
+  position:fixed;top:0;right:0;height:100%;width:min(340px,90vw);background:#fff;z-index:71;
+  transform:translateX(102%);transition:transform .28s cubic-bezier(.3,.8,.3,1);
+  box-shadow:-16px 0 50px -20px rgba(16,24,40,.3);overflow-y:auto;padding:18px 18px 40px;
+}
+.drawer.open{transform:none}
+.drhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.drhead h2{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.field{margin-bottom:16px}
+.field.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field>label,.field>div>label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:7px}
+.field input{
+  width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 11px;
+  font-size:16px;color:var(--ink);background:#fff;outline:none;transition:.18s;
+}
+.field input:focus{border-color:color-mix(in srgb,var(--pri) 60%,#fff);box-shadow:0 0 0 3px var(--pri-soft)}
+.seg{display:flex;gap:4px;background:#f4f6fa;border-radius:11px;padding:4px}
+.seg button{
+  flex:1;height:34px;border:none;border-radius:8px;background:transparent;color:var(--ink2);
+  font-size:12.5px;font-weight:600;cursor:pointer;transition:.18s;
+}
+.seg button.on{background:#fff;color:var(--pri-d);box-shadow:0 1px 3px rgba(16,24,40,.1)}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;position:relative;transition:.16s;padding:0}
+.sw:hover{transform:translateY(-1px)}
+.sw.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.drnote{font-size:11.5px;color:var(--muted);line-height:1.7;background:#f8fafd;border-radius:10px;padding:10px 12px}
+.fhint{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:6px}
+
+/* ---------- 模式：锁定与简洁 ---------- */
+.lockchip{display:none;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:#fff7ed;color:#b45309;border:1px solid #fed7aa}
+.lockchip svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2}
+body.m-lock .lockchip{display:inline-flex}
+body.m-lock .addcard{position:relative}
+body.m-lock .addcard .cardhead,body.m-lock .addrow,body.m-lock .chips,body.m-lock .scenes{display:none}
+.locknote{display:none;font-size:13px;line-height:1.7;color:#8a94a6;margin:0}
+body.m-lock .locknote{display:block}
+body.m-lock .item .acts{display:none}
+body.m-lock .item{cursor:default}
+body.m-lock #segStyle button,body.m-lock #swatches .sw,body.m-lock .field input,.lockdim{opacity:.45}
+.chip.dis,.scene.dis{opacity:.45;pointer-events:none}
+body.m-simple .tnum{font-size:62px}
+body.m-simple .tname{font-size:18px}
+body.m-simple .cardtime,body.m-simple .tline{font-size:13px}
+body.m-simple .item{padding:14px}
+body.m-simple .item .tname2{font-size:16px}
+body.m-simple .item .tmeta{font-size:12.5px}
+body.m-simple .ibtn{width:48px;height:48px}
+body.m-simple .ctrls .btn{height:54px;font-size:16px;min-width:100px;border-radius:14px}
+body.m-simple .addrow .inp,body.m-simple .minbox{height:52px;font-size:17px}
+body.m-simple #addBtn{height:52px;font-size:16px}
+body.m-simple .chips .chip{font-size:14px;padding:9px 15px}
+body.m-simple .tool{height:46px;font-size:14px}
+body.m-simple #toolBoard{display:none}
+body.m-simple h1{font-size:26px}
+.modetag{display:inline-flex;align-items:center;gap:5px;margin-top:9px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.72);color:var(--ink2);cursor:pointer}
+.modetag svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+body.m-simple .modetag{font-size:13px;padding:6px 12px}
+#wipeBtn{color:#b42318;margin-top:2px}
+body.m-simple .bmsg,body.m-simple .bnext{font-size:14px}
+body.m-simple .bctrls .btn{height:52px;font-size:16px}
+
+/* 休息小卡 */
+.brkchip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid #d7f0e6;background:rgba(236,253,245,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#047857;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 10px 24px -12px rgba(4,120,87,.5);cursor:pointer}
+.brkchip[hidden]{display:none}
+.bcard{position:relative}
+.bclose{position:absolute;top:8px;right:8px;width:34px;height:34px;border:none;background:transparent;color:#8b95a5;border-radius:9px;font-size:18px;line-height:1;cursor:pointer}
+.bclose:hover{background:#f4f6fa;color:#475569}
+
+/* ---------- summary ---------- */
+.sumcard{
+  width:100%;max-width:352px;background:#fff;border-radius:20px;overflow:hidden;text-align:center;
+  box-shadow:0 30px 70px -24px rgba(16,24,40,.5);animation:popIn .26s cubic-bezier(.2,.9,.3,1.1);
+}
+.sumhd{
+  padding:22px 18px 18px;color:#fff;
+  background:linear-gradient(135deg,var(--pri),var(--pri-d));
+}
+.sumhd .se{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;opacity:.8;font-weight:600}
+.sumhd h2{font-size:21px;font-weight:800;margin:7px 0 5px;letter-spacing:-.02em}
+.sumhd .sdate{font-size:11.5px;opacity:.82}
+.sumbody{padding:18px}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sumbox{background:#f7f9fd;border-radius:12px;padding:12px 8px}
+.sumbox b{display:block;font-size:23px;font-weight:800;color:var(--pri-d);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.sumbox span{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.summsg{font-size:12.5px;color:var(--ink2);line-height:1.75;margin:14px 0 4px;text-align:left;background:#f8fafd;border-radius:10px;padding:11px 12px}
+
+/* ---------- board ---------- */
+.boardcard{
+  width:100%;max-width:400px;background:#fff;border-radius:20px;padding:20px 18px 18px;
+  box-shadow:0 30px 70px -24px rgba(16,24,40,.5);animation:popIn .26s cubic-bezier(.2,.9,.3,1.1);
+}
+.boardcard h2{font-size:17px;font-weight:800;text-align:center;letter-spacing:-.01em}
+.boardcard .bsub{font-size:11.5px;color:var(--muted);text-align:center;margin:5px 0 14px}
+.brow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f1f4f9}
+.brow:last-of-type{border:none}
+.brank{
+  width:26px;height:26px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;background:#f2f4f7;color:#8b95a5;font-variant-numeric:tabular-nums;
+}
+.brow:nth-of-type(1) .brank{background:#fef3c7;color:#b45309}
+.brow:nth-of-type(2) .brank{background:#eef2f7;color:#475467}
+.brow:nth-of-type(3) .brank{background:#ffe4e6;color:#be123c}
+.binfo{flex:1;min-width:0}
+.bname{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:5px}
+.bname i{font-style:normal;font-size:10px;font-weight:700;color:var(--pri);background:var(--pri-soft);padding:2px 6px;border-radius:6px}
+.bdet{font-size:11.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.bbar{height:4px;border-radius:3px;background:#f1f4f9;margin-top:5px;overflow:hidden}
+.bbar div{height:100%;border-radius:3px;background:var(--pri);transition:width .4s}
+.badd{display:flex;gap:7px;margin-top:14px}
+.badd input{border:1px solid var(--line);border-radius:10px;height:40px;padding:0 10px;font-size:16px;outline:none;min-width:0;color:var(--ink)}
+.badd input:focus{border-color:color-mix(in srgb,var(--pri) 60%,#fff)}
+.badd input.nm{flex:1}
+.badd input.mm{width:64px;text-align:center;font-weight:700}
+.badd .btn{height:40px;padding:0 13px}
+.bnote{font-size:11px;color:var(--muted);line-height:1.6;margin-top:12px;text-align:center}
+
+/* ---------- toast / confetti ---------- */
+.toast{
+  position:fixed;left:50%;top:14px;transform:translateX(-50%) translateY(-24px);z-index:200;
+  background:#1d2939;color:#fff;font-size:13px;padding:11px 18px;border-radius:12px;
+  max-width:min(88vw,420px);text-align:center;line-height:1.5;opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;box-shadow:0 12px 30px -12px rgba(16,24,40,.6);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#flash{
+  position:fixed;inset:0;pointer-events:none;z-index:190;opacity:0;
+  box-shadow:inset 0 0 0 5px color-mix(in srgb,var(--pri) 55%,transparent);
+  background:color-mix(in srgb,var(--pri) 9%,transparent);
+}
+#flash.go{animation:flashPulse 1.2s ease-in-out 1}
+#flash.ok{animation:flashPulse 1s ease-in-out 1;box-shadow:inset 0 0 0 5px rgba(16,185,129,.5);background:rgba(16,185,129,.08)}
+#flash.alert{
+  animation:flashPulse .7s ease-in-out 3;
+  box-shadow:inset 0 0 0 6px rgba(239,68,68,.55);
+  background:rgba(239,68,68,.10);
+}
+@keyframes flashPulse{0%,100%{opacity:0}38%{opacity:1}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:55}
+
+@media (max-width:430px){
+  .addrow{flex-wrap:wrap}
+  .addrow .inp{flex:1 1 100%}
+  .addrow .minbox{flex:0 0 96px;justify-content:center}
+  .addrow .btn{flex:1}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <div>
+      <p class="eyebrow">Focus Timer</p>
+      <h1>专注计时器</h1>
+      <p class="tagline">一次只做一件事，做完再休息</p>
+      <button class="modetag" id="modetag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span id="modetagTxt">自由模式</span></button>
+    </div>
+    <div class="daybox"><span id="weekday">周四</span><b id="daynum">11</b></div>
+  </header>
+
+  <div class="tools">
+    <button class="tool" id="toolSound" aria-pressed="true" title="声音提醒开关">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4V5z"/>
+        <path d="M15.5 8.6a5 5 0 0 1 0 6.8"/>
+        <path class="strike" d="M3 3l18 18"/>
+      </svg>
+      <span id="soundTxt">声音</span>
+    </button>
+    <button class="tool" id="toolLook" title="外观与节奏">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2.5v2M12 19.5v2M4.5 12h-2M21.5 12h-2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>
+      </svg>
+      外观
+    </button>
+    <button class="tool" id="toolSum" title="今日总结">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 19.5h16"/>
+        <path d="M7 16.5V9.5M12 16.5V5.5M17 16.5v-4"/>
+      </svg>
+      总结
+    </button>
+    <button class="tool" id="toolBoard" title="今日榜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 4h8v3.6a4 4 0 0 1-8 0V4z"/>
+        <path d="M8 5.2H5.2v.9A3.2 3.2 0 0 0 8.2 9M16 5.2h2.8v.9A3.2 3.2 0 0 1 15.8 9"/>
+        <path d="M12 11.6v3.4M8.4 20h7.2M9.4 20c0-2 1.2-3.6 2.6-3.6s2.6 1.6 2.6 3.6"/>
+      </svg>
+      榜单
+    </button>
+  </div>
+
+  <section class="card addcard">
+    <div class="cardhead">
+      <h2>添加任务</h2>
+      <span class="tip">完成一项，自动进入休息</span>
+    </div>
+    <p class="locknote" id="lockNote">专注中，先把这一件事做完。休息时可以调整任务和计划。</p>
+    <div class="addrow">
+      <input class="inp" id="inp" type="text" maxlength="40" autocomplete="off" placeholder="要做什么？例如：读 20 页书" />
+      <div class="minbox"><input id="minp" type="number" value="25" min="1" max="300" inputmode="numeric" aria-label="时长分钟" /><span>分</span></div>
+      <button class="btn btn-pri" id="addBtn">添加</button>
+    </div>
+    <div class="chips" id="durChips">
+      <span class="chip" data-m="5">5 分钟</span>
+      <span class="chip" data-m="15">15 分钟</span>
+      <span class="chip on" data-m="25">25 分钟</span>
+      <span class="chip" data-m="45">45 分钟</span>
+      <span class="chip" data-m="60">60 分钟</span>
+    </div>
+    <div class="scenes" id="scenes">
+      <span class="scene" data-n="读一本书" data-m="25">读一本书</span>
+      <span class="scene" data-n="写作业" data-m="25">写作业</span>
+      <span class="scene" data-n="整理工作" data-m="45">整理工作</span>
+      <span class="scene" data-n="运动一下" data-m="15">运动一下</span>
+      <span class="scene" data-n="收拾房间" data-m="15">收拾房间</span>
+      <span class="scene" data-n="练琴" data-m="30">练琴</span>
+    </div>
+  </section>
+
+  <section class="card stats">
+    <div class="st"><b id="stDone">0</b><span>已完成</span></div>
+    <div class="st"><b id="stFocus">0</b><span>专注分钟</span></div>
+    <div class="st"><b id="stOver">0</b><span>超时</span></div>
+    <div class="st"><b id="stLeft">0</b><span>待办</span></div>
+  </section>
+
+  <section class="card timer m-idle" id="timerCard">
+    <div class="modebar">
+      <span class="mode"><span class="dot"></span><span id="modeTxt">准备开始</span></span>
+      <span class="lockchip" id="lockChip">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.4 11V8a3.6 3.6 0 0 1 7.2 0v3"/></svg>
+        计划已锁定
+      </span>
+      <span class="counter" id="counter"></span>
+    </div>
+    <div class="tname" id="tname">添加任务后开始</div>
+    <div class="cardtime" id="ttime"></div>
+
+    <div class="ringwrap" id="viewRing">
+      <svg class="ringsvg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="rbg" cx="100" cy="100" r="86"></circle>
+        <circle class="rfg" id="ringFg" cx="100" cy="100" r="86"></circle>
+      </svg>
+      <div class="center">
+        <div class="tnum" id="tnum">00:00</div>
+        <div class="tsub" id="tsub"></div>
+      </div>
+    </div>
+
+    <div class="numview" id="viewNum" hidden>
+      <div class="tnum big" id="tnum2">00:00</div>
+      <div class="track"><div class="fill" id="numFill"></div></div>
+      <div class="tsub" id="tsub2"></div>
+    </div>
+
+    <div class="barview" id="viewBar" hidden>
+      <div class="bigtime" id="tnum3">00:00</div>
+      <div class="bar"><div class="fill" id="barFill"></div></div>
+      <div class="barmeta"><span id="tsub3">等待开始</span><span id="barPct">0%</span></div>
+    </div>
+
+    <div class="ctrls">
+      <button class="btn btn-pri" id="btnStart">
+        <svg class="ic-filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2l11 6.8-11 6.8z"/></svg>
+        <span id="startTxt">开始</span>
+      </button>
+      <button class="btn btn-soft" id="btnPause" hidden>
+        <svg class="ic-filled" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+        暂停
+      </button>
+      <button class="btn btn-ok" id="btnDone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+        完成
+      </button>
+      <button class="btn btn-ghost" id="btnSkip">
+        <svg class="ic-filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5l8 6.5-8 6.5z"/><rect x="16" y="5" width="2.4" height="14" rx="1"/></svg>
+        跳过
+      </button>
+      <button class="btn btn-warn" id="btnMore" hidden>加 5 分钟</button>
+    </div>
+    <p class="hint" id="hint">完成后自动进入休息</p>
+  </section>
+
+  <section class="list" id="list"></section>
+</div>
+
+<div class="veil" id="brkVeil" role="dialog" aria-modal="true" aria-label="休息中">
+  <div class="bcard" id="brkCard">
+    <button class="bclose" id="brkHide" aria-label="收起休息卡，休息继续计时">×</button>
+    <span class="mchip" id="brkKind">短休息</span>
+    <div class="btime" id="brkTime">05:00</div>
+    <div class="btrack"><div class="bfill" id="brkFill"></div></div>
+    <p class="bmsg" id="brkMsg">喝口水，伸个懒腰，让眼睛歇一会儿。</p>
+    <p class="bnext" id="brkNext">下一项：还没安排</p>
+    <div class="bctrls">
+      <button class="btn btn-pri" id="btnBrkGo">继续下一项</button>
+      <button class="btn btn-soft" id="btnBrkMore">加 3 分钟</button>
+    </div>
+  </div>
+</div>
+
+<button class="brkchip" id="brkChip" hidden>休息中 <b id="brkChipTime">05:00</b></button>
+
+<div class="drbg" id="drBg" hidden></div>
+<aside class="drawer" id="drawer" aria-label="外观与节奏设置">
+  <div class="drhead">
+    <h2>外观与节奏</h2>
+    <button class="ibtn" id="drClose" aria-label="关闭设置">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6l-12 12"/></svg>
+    </button>
+  </div>
+
+  <div class="field">
+    <label>使用模式</label>
+    <div class="seg" id="segMode">
+      <button data-m="free">自由</button>
+      <button data-m="focus">学生</button>
+      <button data-m="simple">简洁</button>
+    </div>
+    <p class="fhint" id="modeHint"></p>
+  </div>
+
+  <div class="field">
+    <label>计时器样式</label>
+    <div class="seg" id="segStyle">
+      <button data-s="ring">圆环</button>
+      <button data-s="num">数字</button>
+      <button data-s="bar">进度条</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>主题色</label>
+    <div class="swatches" id="swatches"></div>
+  </div>
+
+  <div class="field two">
+    <div><label>短休息（分钟）</label><input type="number" id="setBrk" min="1" max="30" inputmode="numeric" /></div>
+    <div><label>长休息时长（分钟）</label><input type="number" id="setLDur" min="5" max="60" inputmode="numeric" /></div>
+  </div>
+
+  <div class="field">
+    <label>长休息间隔（完成几项后）</label>
+    <input type="number" id="setLInt" min="2" max="10" inputmode="numeric" />
+  </div>
+
+  <div class="field">
+    <label>我的昵称</label>
+    <input type="text" id="setName" maxlength="12" placeholder="写个名字，总结和榜单会用到" />
+  </div>
+
+  <div class="field">
+    <label>数据保存</label>
+    <div class="seg" id="segStore">
+      <button data-v="keep">保存在本机</button>
+      <button data-v="clear">退出即清空</button>
+    </div>
+    <p class="fhint" id="storeHint"></p>
+    <button class="btn btn-soft wide" id="wipeBtn">立即清除本机记录</button>
+  </div>
+
+  <div class="field">
+    <label>声音提醒</label>
+    <div class="seg" id="segSound">
+      <button data-v="1">开启</button>
+      <button data-v="0">关闭</button>
+    </div>
+    <button class="btn btn-soft wide" id="soundTest" style="height:38px;font-size:13px;margin-top:8px">试听提醒音</button>
+  </div>
+
+  <p class="drnote">开始一声短提示，完成三声“嘀嘀嘀”，超时持续报警。手机开启静音键时系统会屏蔽网页声音，此时界面会红色闪屏提示。所有设置与任务只存在这台设备上。</p>
+</aside>
+
+<div class="veil" id="sumOv" role="dialog" aria-modal="true" aria-label="今日总结">
+  <div class="sumcard" id="sumCard">
+    <div class="sumhd">
+      <p class="se">Today</p>
+      <h2 id="sumName">我 的专注</h2>
+      <p class="sdate" id="sumDate"></p>
+    </div>
+    <div class="sumbody">
+      <div class="sumgrid">
+        <div class="sumbox"><b id="sumDone">0</b><span>完成任务</span></div>
+        <div class="sumbox"><b id="sumMin">0</b><span>专注分钟</span></div>
+        <div class="sumbox"><b id="sumOver">0</b><span>超时次数</span></div>
+        <div class="sumbox"><b id="sumRate">0%</b><span>完成率</span></div>
+      </div>
+      <p class="sumtime" id="sumTime"></p>
+      <p class="summsg" id="sumMsg"></p>
+      <button class="btn btn-pri wide" id="sumSave">保存分享图</button>
+      <button class="btn btn-soft wide" id="sumClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="veil" id="boardOv" role="dialog" aria-modal="true" aria-label="今日榜单">
+  <div class="boardcard">
+    <h2>今日榜单</h2>
+    <p class="bsub">和同学、同事、家人一起，把专注时间排一排</p>
+    <div id="boardList"></div>
+    <div class="badd">
+      <input class="nm" id="boardName" type="text" maxlength="12" placeholder="伙伴名字" />
+      <input class="mm" id="boardMin" type="number" min="1" max="1440" inputmode="numeric" placeholder="分钟" />
+      <button class="btn btn-soft" id="boardAdd">加入</button>
+    </div>
+    <p class="bnote">数据只保存在这台设备上，可手动录入伙伴的时长一起比较。</p>
+    <button class="btn btn-soft wide" id="boardClose">关闭</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="flash" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script>
+(function(){
+"use strict";
+
+var $ = function(s,r){ return (r||document).querySelector(s); };
+var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+var KEY='tmr_app_v3', BKEY='tmr_board_v3';
+var CIRC = 2*Math.PI*86;
+
+var THEMES=[
+  {n:'靛蓝',p:'#667eea',d:'#4f46e5',s:'#eef2ff'},
+  {n:'青碧',p:'#0ea5e9',d:'#0284c7',s:'#e0f2fe'},
+  {n:'森绿',p:'#10b981',d:'#059669',s:'#ecfdf5'},
+  {n:'陶橙',p:'#f97316',d:'#ea580c',s:'#fff7ed'},
+  {n:'玫红',p:'#ec4899',d:'#db2777',s:'#fdf2f8'},
+  {n:'石墨',p:'#475569',d:'#334155',s:'#f1f5f9'}
+];
+
+function pad(n){ return (n<10?'0':'')+n; }
+function dk(d){ d=d||new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function fmt(sec){
+  sec=Math.max(0,Math.round(sec||0));
+  var m=Math.floor(sec/60), s=sec%60;
+  return pad(m)+':'+pad(s);
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function vibrate(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+
+/* ---------------- state ---------------- */
+function defaults(){
+  return {
+    tasks:[], cfg:{style:'ring',theme:0,brkMin:5,lInt:4,lDur:15,name:'',mode:'free',persist:'keep'},
+    sound:true, done:0, focus:0, overs:0, date:dk(), anchor:0
+  };
+}
+function load(){
+  var base=defaults(), raw=null;
+  try{ raw=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(!raw||typeof raw!=='object') return base;
+  base.tasks=(Array.isArray(raw.tasks)?raw.tasks:[]).filter(function(t){ return t && typeof t==='object'; });
+  base.cfg={style:'ring',theme:0,brkMin:5,lInt:4,lDur:15,name:'',mode:'free',persist:'keep'};
+  if(raw.cfg && typeof raw.cfg==='object'){
+    ['style','theme','brkMin','lInt','lDur','name','mode','persist'].forEach(function(k){
+      if(raw.cfg[k]!==undefined) base.cfg[k]=raw.cfg[k];
+    });
+  }
+  base.cfg.style=(['ring','num','bar'].indexOf(base.cfg.style)>=0)?base.cfg.style:'ring';
+  base.cfg.theme=Math.max(0,Math.min(THEMES.length-1,parseInt(base.cfg.theme,10)||0));
+  base.cfg.brkMin=Math.max(1,Math.min(30,parseInt(base.cfg.brkMin,10)||5));
+  base.cfg.lInt=Math.max(2,Math.min(10,parseInt(base.cfg.lInt,10)||4));
+  base.cfg.lDur=Math.max(5,Math.min(60,parseInt(base.cfg.lDur,10)||15));
+  base.cfg.name=String(base.cfg.name||'').slice(0,12);
+  ['sound','done','focus','overs','date'].forEach(function(k){ if(raw[k]!==undefined) base[k]=raw[k]; });
+  base.tasks.forEach(function(t){
+    t.spent=t.spent||0; t.min=t.min||25; t.name=t.name||'未命名任务';
+    t.done=!!t.done; t.over=!!t.over; t.skip=!!t.skip;
+    t.min=Math.max(1,Math.min(300,parseInt(t.min,10)||25));
+    t.spent=Math.max(0,parseFloat(t.spent)||0);
+    /* 上次异常退出：只有开始没有结束的残留，视为没开始（已用时长保留） */
+    if(t.as && !t.ae && !t.done && !t.skip){ t.as=null; t.over=false; }
+  });
+  if(['free','focus','simple'].indexOf(base.cfg.mode)<0) base.cfg.mode='free';
+  if(['keep','clear'].indexOf(base.cfg.persist)<0) base.cfg.persist='keep';
+  base.anchor=roundMinute(Date.now());
+  if(base.date!==dk()){
+    base.date=dk(); base.done=0; base.focus=0; base.overs=0; base.anchor=0;
+    base.tasks.forEach(function(t){
+      t.done=false; t.over=false; t.skip=false; t.spent=0;
+      t.ps=t.pe=t.as=t.ae=t.au=null;
+    });
+  }
+  return base;
+}
+var S=load();
+var P={cur:-1,mode:'idle',left:0,total:0,run:false,started:false};
+
+var ac=null, tickId=null, endAt=0, saveTimer=null, wake=null, toastTimer=null, breakTimer=null;
+
+var wiping=false;
+/* 跨天：零点后自动清空今日统计并刷新日期（专注中不打断，结束后清） */
+function rollDay(){
+  if(S.date===dk()) return false;
+  S.date=dk(); S.done=0; S.focus=0; S.overs=0; S.anchor=0;
+  if(P.mode!=='work'){
+    S.tasks.forEach(function(t){
+      t.done=false; t.over=false; t.skip=false; t.spent=0; t.quick=false; t.overBefore=false;
+      t.ps=t.pe=t.as=t.ae=t.au=null;
+    });
+    replan();
+  }
+  updateHeader();
+  return true;
+}
+function save(){
+  clearTimeout(saveTimer); saveTimer=null;
+  if(wiping) return;
+  var rolled=rollDay();
+  if(S.cfg.persist!=='clear'){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  if(rolled) setTimeout(function(){ draw(); },0);
+}
+function queueSave(){ if(saveTimer) return; saveTimer=setTimeout(function(){ saveTimer=null; save(); },700); }
+function cur(){ return (P.cur>=0 && S.tasks[P.cur]) ? S.tasks[P.cur] : null; }
+
+/* ---------------- 模式 ---------------- */
+var MODE_NAME={free:'自由模式',focus:'学生模式',simple:'简洁模式'};
+var MODE_HINT={
+  free:'自由模式：任务、时长、计划随时都能改。',
+  focus:'学生模式：一开始计时就锁定计划，只能暂停或结束；休息时才能调整。',
+  simple:'简洁模式：字更大、按钮更大，隐藏榜单，适合长辈和孩子。'
+};
+function modeOf(){ return S.cfg.mode||'free'; }
+function locked(){ return modeOf()==='focus' && P.mode==='work'; }
+function PICK(a){ return a[Math.floor(Math.random()*a.length)]; }
+function guardEdit(){
+  if(locked()){ toast('正在专注，计划已锁定；休息或结束后再调整'); return true; }
+  return false;
+}
+var modeCache=null, lockCache=null;
+function applyMode(force){
+  var m=modeOf(), lk=locked();
+  if(!force && m===modeCache && lk===lockCache) return;
+  modeCache=m; lockCache=lk;
+  var body=document.body.classList;
+  body.toggle('m-simple', m==='simple');
+  body.toggle('m-lock', lk);
+  ['inp','minp','addBtn','setBrk','setLDur','setLInt','setName'].forEach(function(id){
+    var el=$('#'+id); if(el) el.disabled=lk;
+  });
+  $$('#durChips .chip').forEach(function(c){ c.classList.toggle('dis', lk); });
+  $$('#scenes .scene').forEach(function(c){ c.classList.toggle('dis', lk); });
+  $$('#segStyle button').forEach(function(b){ b.disabled=lk; });
+  $$('#swatches .sw').forEach(function(b){ b.disabled=lk; });
+  $$('#segMode button').forEach(function(b){ b.classList.toggle('on', b.dataset.m===m); b.disabled = lk && b.dataset.m!==m; });
+  var hint=$('#modeHint'); if(hint) hint.textContent=MODE_HINT[m]||MODE_HINT.free;
+  var tag=$('#modetagTxt'); if(tag) tag.textContent=MODE_NAME[m]||MODE_NAME.free;
+}
+
+/* ---------------- 计划时间 / 实际时间 ---------------- */
+var MIN=60000;
+function roundMinute(ts){ return Math.floor(ts/MIN)*MIN; }
+function hm(ts){
+  if(!ts) return '--:--';
+  var d=new Date(ts), h=d.getHours(), m=d.getMinutes();
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+}
+/* 完成第 n 项后预留的休息 */
+function gapAfter(n){
+  var lInt=S.cfg.lInt||4;
+  if(n>0 && n%lInt===0) return (S.cfg.lDur||15)*MIN;
+  return (S.cfg.brkMin||5)*MIN;
+}
+/* 从某一项之后顺排（含休息间隔） */
+function replanSeq(start,cursor,cnt){
+  for(var k=start;k<S.tasks.length;k++){
+    var t=S.tasks[k];
+    if(t.done||t.skip){ if(t.pe) cursor=t.pe; continue; }
+    t.ps=cursor; t.pe=cursor+t.min*MIN;
+    cursor=t.pe; cnt++; cursor+=gapAfter(cnt);
+  }
+}
+/* 整队重排：已完成项保留原计划，未完成项按计划开始时间顺序排 */
+function replan(){
+  var nowM=roundMinute(Date.now());
+  if(!S.anchor || S.anchor>nowM) S.anchor=nowM;
+  var cursor=S.anchor, cnt=0;
+  S.tasks.forEach(function(t){
+    if(t.done||t.skip){
+      if(!t.ps) t.ps=cursor;
+      if(!t.pe) t.pe=t.ps+t.min*MIN;
+      cursor=t.pe; cnt++;
+      if(!t.skip) cursor+=gapAfter(cnt);
+      return;
+    }
+    /* 未开始的任务：保留它「加入时刻」对应的起点，只保证不早于前一项结束 */
+    if(t.ps && t.pe){ t.ps=Math.max(cursor,t.ps); }
+    else { t.ps=cursor; }
+    t.pe=t.ps+t.min*MIN;
+    cursor=t.pe; cnt++; cursor+=gapAfter(cnt);
+  });
+}
+/* 第 i 项结束后，后续按实际结束时间顺延 */
+function planFromEnd(i,withBreak,base){
+  var cnt=0;
+  for(var a=0;a<=i && a<S.tasks.length;a++){ if(S.tasks[a].done) cnt++; }
+  var t=S.tasks[i]||{};
+  replanSeq(i+1, (base||t.ae||Date.now())+(withBreak?gapAfter(cnt):0), cnt);
+}
+/* 计划 vs 实际 的偏差标签 */
+function durTxt(m){
+  if(m<60) return m+' 分';
+  var h=Math.floor(m/60), r=m%60;
+  return h+' 小时'+(r?(' '+r+' 分'):'');
+}
+function deltaTag(t,running){
+  if(!t.pe) return '';
+  if(!t.ae){
+    if(t.over) return '<span class="ptag late">未收尾</span>';
+    if(t.as && running) return '<span class="ptag warn">剩余 '+Math.max(1,Math.ceil(P.left/60))+' 分</span>';
+    return '';
+  }
+  if(t.quick) return '<span class="ptag">未计时</span>';
+  var d=Math.round((t.ae-t.pe)/MIN);
+  if(Math.abs(d)<=1) return '<span class="ptag early">准时</span>';
+  return d>0 ? ('<span class="ptag late">晚 '+durTxt(d)+'</span>') : ('<span class="ptag early">早 '+durTxt(-d)+'</span>');
+}
+function planLine(t,running){
+  if(!t || !t.ps) return '';
+  var out='<span><em>计划</em> '+hm(t.ps)+'–'+hm(t.pe)+'</span>';
+  if(t.as) out+='<span><em>实际</em> '+hm(t.as)+'–'+(t.ae?hm(t.ae):(running?'进行中':'未收尾'))+'</span>';
+  else out+='<span><em>实际</em> 未开始</span>';
+  var d=deltaTag(t,running); if(d) out+=d;
+  return out;
+}
+
+/* ---------------- sound ---------------- */
+function audioInit(){
+  try{
+    /* iOS 17+：声明为播放类音频，部分情况可绕过静音键（系统仍可能拦截） */
+    if(navigator.audioSession && navigator.audioSession.type!=='playback') navigator.audioSession.type='playback';
+  }catch(e){}
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return;
+    if(!ac) ac=new AC();
+    if(ac.state==='suspended') ac.resume();
+  }catch(e){}
+}
+function beep(f,d,at,type,g){
+  if(!S.sound || !ac) return;
+  try{
+    var t0=ac.currentTime+(at||0);
+    var o=ac.createOscillator(), gn=ac.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(f,t0);
+    gn.gain.setValueAtTime(0.0001,t0);
+    gn.gain.exponentialRampToValueAtTime(g||0.15,t0+0.012);
+    gn.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+    o.connect(gn); gn.connect(ac.destination);
+    o.start(t0); o.stop(t0+d+0.03);
+  }catch(e){}
+}
+/* 开始：两声上行短音 */
+function sndStart(){ beep(660,0.1,0,'sine',0.13); beep(990,0.14,0.13,'sine',0.13); }
+/* 完成：三声“嘀嘀嘀” */
+function sndDone(){ [0,0.18,0.36].forEach(function(at){ beep(988,0.13,at,'triangle',0.16); }); }
+/* 超时：报警，并间隔复述，直到用户处理 */
+var alarmTimers=[];
+function clearAlarms(){
+  for(var k=0;k<alarmTimers.length;k++) clearTimeout(alarmTimers[k]);
+  alarmTimers=[];
+}
+function alarmOnce(){
+  for(var i=0;i<8;i++) beep(i%2?720:1046,0.13,i*0.17,'square',0.17);
+  vibrate([380,140,380,140,380]);
+}
+function sndTimeout(){
+  clearAlarms();
+  alarmOnce();
+  [9,20].forEach(function(sec){
+    alarmTimers.push(setTimeout(function(){
+      if(P.mode==='work' && P.left<=0 && !P.run) alarmOnce();
+    }, sec*1000));
+  });
+}
+/* 休息开始 / 休息结束 */
+function sndBreakStart(){ beep(520,0.14,0,'sine',0.12); beep(660,0.16,0.16,'sine',0.12); }
+function sndBreakEnd(){ beep(880,0.12,0,'sine',0.13); beep(1046,0.12,0.15,'sine',0.13); beep(1318,0.18,0.3,'sine',0.13); }
+function sndTap(){ beep(1180,0.05,0,'sine',0.07); }
+
+/* ---------------- timer engine ---------------- */
+function tickStart(){ if(!tickId) tickId=setInterval(tick,200); }
+function tick(){
+  if(!P.run) return;
+  if(rollDay()) draw();
+  var ms=endAt-Date.now();
+  var left=Math.max(0,Math.ceil(ms/1000));
+  if(left<P.left){
+    var d=P.left-left;
+    if(P.mode==='work' && cur()){
+      cur().spent=(cur().spent||0)+d;
+      S.focus=(S.focus||0)+d;
+      queueSave();
+    }
+    P.left=left;
+    draw();
+  }
+  if(ms<=0){
+    P.run=false; P.left=0; draw();
+    if(P.mode==='work') onTimeout(); else onBreakEnd();
+  }
+}
+function onTimeout(){
+  var t=cur();
+  if(t && !t.over){ t.over=true; S.overs=(S.overs||0)+1; }
+  sndTimeout(); flash('alert'); releaseWake(); draw(); save();
+  toast('时间到了，这项比计划多花了一点。完成、加 5 分钟，或者留到明天都可以',5200);
+}
+function onBreakEnd(){
+  sndBreakEnd(); flash('go'); hideBreakPanel();
+  var ok=pickNext(); draw(); save();
+  toast(ok ? ('休息结束，下一项：'+cur().name) : '休息结束，今天的任务都完成了');
+}
+function requestWake(){
+  try{
+    if('wakeLock' in navigator && !wake){
+      navigator.wakeLock.request('screen').then(function(w){
+        wake=w;
+        w.addEventListener('release',function(){ if(wake===w) wake=null; });
+      }).catch(function(){});
+    }
+  }catch(e){}
+}
+function releaseWake(){ try{ if(wake){ wake.release(); wake=null; } }catch(e){} }
+
+/* ---------------- actions ---------------- */
+function pickNext(){
+  var i=-1;
+  for(var k=0;k<S.tasks.length;k++){ if(!S.tasks[k].done && !S.tasks[k].skip){ i=k; break; } }
+  if(i<0){ P.cur=-1; P.mode='idle'; P.left=0; P.total=0; P.started=false; return false; }
+  P.cur=i; P.mode='idle'; P.total=S.tasks[i].min*60; P.left=P.total; P.started=false;
+  return true;
+}
+function selectTask(i){
+  if(guardEdit()) return;
+  clearTimeout(breakTimer); breakTimer=null;
+  var t=S.tasks[i];
+  if(!t || t.done || t.skip || P.mode==='brk' || P.mode==='lbrk') return;
+  if(P.run){ P.run=false; releaseWake(); }
+  P.cur=i; P.mode='idle'; P.total=t.min*60; P.left=t.min*60; P.started=false;
+  draw();
+}
+function startFrom(i){ selectTask(i); if(P.cur===i && P.mode==='idle') startT(); }
+function startT(){
+  clearTimeout(breakTimer); breakTimer=null;
+  audioInit(); clearAlarms();
+  if(!S.tasks.length){ toast('先添加一个任务'); return; }
+  if(P.mode==='brk' || P.mode==='lbrk') return;
+  if(P.mode==='work' && P.left<=0){ toast('时间到了，可以点「加 5 分钟」，也可以直接完成'); return; }
+  if(P.cur<0 || !cur() || cur().done || cur().skip){
+    if(!pickNext()){ toast('任务都完成了，再加一项吧'); return; }
+  }
+  if(P.mode!=='work'){ P.mode='work'; P.total=cur().min*60; if(!P.started) P.left=P.total; }
+  audioInit(); sndStart(); flash('go'); requestWake();
+  if(!cur().as) cur().as=Date.now();
+  P.run=true; P.started=true; endAt=Date.now()+P.left*1000;
+  draw(); tickStart(); save();
+}
+function pauseT(){
+  if(!P.run) return;
+  clearAlarms();
+  P.run=false; releaseWake(); draw(); save();
+}
+function doneT(){
+  if(!cur()){ toast('当前没有进行中的任务'); return; }
+  clearAlarms();
+  if(P.mode==='brk' || P.mode==='lbrk'){ toast('休息中，点「继续下一项」'); return; }
+  var t=cur();
+  if(t.done) return;
+  var idx=P.cur, hadStart=!!t.as, wasOver=t.over;
+  P.run=false; releaseWake();
+  t.done=true; t.over=false; t.skip=false; t.overBefore=wasOver;
+  t.ae=Date.now();
+  if(hadStart){ t.au=Math.max(0,Math.round((t.spent||0)/60)); }
+  else { t.as=t.ae; t.au=0; t.quick=!wasOver; }
+  S.done=(S.done||0)+1;
+  sndDone(); confetti(); flash('ok'); vibrate(70);
+  P.cur=-1; P.mode='idle'; P.left=0; P.total=0; P.started=false;
+  draw(); save();
+  clearTimeout(breakTimer);
+  breakTimer=setTimeout(function(){
+    breakTimer=null;
+    /* 这 0.95 秒里用户已经开始下一项、切了任务或休息了，就不再强行弹休息 */
+    if(P.mode!=='idle' || P.cur>=0 || P.run) return;
+    var remain=S.tasks.filter(function(x){ return !x.done && !x.skip; }).length;
+    if(remain>0){ startBreak((S.done % (S.cfg.lInt||4)===0) ? 'lbrk' : 'brk'); }
+    else { draw(); }
+  },950);
+  toast(PICK(['完成一项，收工。','完成一项，节奏不错。','这一项结束，让自己松口气。','完成一项，稳。']));
+}
+function skipT(){
+  if(guardEdit()) return;
+  if(!cur()) return;
+  clearAlarms();
+  if(P.mode==='brk' || P.mode==='lbrk') return;
+  var t=cur(), idx=P.cur;
+  if(t.done) return;
+  P.run=false; releaseWake();
+  t.skip=true; t.over=false;
+  t.ae=Date.now();
+  if(t.as) t.au=Math.max(0,Math.round((t.spent||0)/60));
+  else { t.as=t.ae; t.au=0; t.quick=true; }
+  P.mode='idle'; P.left=0; P.total=0; P.started=false;
+  var ok=pickNext(); sndTap(); draw(); save();
+  toast(ok ? ('已跳过，下一项：'+cur().name) : '已跳过，没有待办任务了');
+}
+function extendWork(){
+  if(!cur() || P.mode!=='work') return;
+  clearAlarms();
+  P.left+=300; P.total+=300;
+  if(cur().over && (S.overs||0)>0) S.overs--;  /* 加时继续做，就不算一次超时 */
+  cur().over=false;
+  if(cur().pe) cur().pe+=300*MIN;
+  planFromEnd(P.cur,true,cur().pe);
+  P.run=true; P.started=true; endAt=Date.now()+P.left*1000;
+  sndStart(); requestWake(); draw(); tickStart(); save();
+}
+function startBreak(kind){
+  P.mode=kind;
+  P.total=(kind==='lbrk' ? (S.cfg.lDur||15) : (S.cfg.brkMin||5))*60;
+  P.left=P.total; P.run=true; P.started=true;
+  endAt=Date.now()+P.left*1000;
+  sndBreakStart(); showBreakPanel(kind); draw(); tickStart(); save();
+}
+function endBreak(){
+  if(P.mode!=='brk' && P.mode!=='lbrk') return;
+  clearAlarms();
+  P.run=false; hideBreakPanel();
+  P.mode='idle'; P.left=0; P.total=0; P.started=false;
+  var ok=pickNext(); draw(); save();
+  toast(ok ? ('继续：'+cur().name) : '全部任务已完成');
+}
+function addBreakTime(sec){
+  if(P.mode!=='brk' && P.mode!=='lbrk') return;
+  P.left+=sec; P.total+=sec; endAt+=sec*1000;
+  draw(); save();
+}
+function addTask(){
+  if(guardEdit()) return;
+  var inp=$('#inp'), name=(inp.value||'').trim();
+  var min=parseInt($('#minp').value,10);
+  if(!min || min<1) min=25;
+  if(min>300) min=300;
+  if(!name){ toast('先写一下要做什么'); inp.focus(); return; }
+  var nowM=roundMinute(Date.now());
+  var base=Math.max(nowM, S.anchor||0);
+  var pending=[], doneN=0;
+  S.tasks.forEach(function(x){ if(x.done) doneN++; if(!x.done && !x.skip) pending.push(x); });
+  if(P.mode==='work' && P.left>0) base=Math.max(base, nowM+Math.ceil(P.left/60)*MIN);
+  var lastPending=pending[pending.length-1];
+  if(lastPending && lastPending.pe) base=Math.max(base, lastPending.pe+gapAfter(doneN+1));
+  S.tasks.push({id:'t'+Date.now()+Math.floor(Math.random()*1000),name:name,min:min,spent:0,done:false,over:false,skip:false,ps:base,pe:base+min*MIN});
+  if(!S.anchor || pending.length===0) S.anchor=base;
+  replan();
+  inp.value='';
+  audioInit(); sndTap();
+  if(P.cur<0 && P.mode!=='brk' && P.mode!=='lbrk') pickNext();
+  draw(); save();
+  toast('已添加：'+name);
+}
+function delTask(i){
+  if(guardEdit()) return;
+  var t=S.tasks[i]; if(!t) return;
+  S.tasks.splice(i,1);
+  if(P.cur===i){ P.cur=-1; P.mode='idle'; P.left=0; P.total=0; P.started=false; P.run=false; pickNext(); }
+  else if(P.cur>i){ P.cur--; }
+  replan(); draw(); save();
+  toast('已删除：'+t.name);
+}
+
+/* ---------------- render ---------------- */
+function updateHeader(){
+  var w=['周日','周一','周二','周三','周四','周五','周六'];
+  var d=new Date();
+  $('#weekday').textContent=w[d.getDay()];
+  $('#daynum').textContent=d.getDate();
+}
+function draw(){
+  if(rollDay()) { /* 日期已切换，统计清零 */ }
+  var card=$('#timerCard');
+  var visual=(P.mode==='work' && P.left<=0) ? 'over' : P.mode;
+  card.className='card timer m-'+visual;
+  var t=cur();
+
+  var label='准备开始';
+  if(P.mode==='work') label = (P.left<=0) ? '时间到' : (P.run ? '专注中' : '已暂停');
+  else if(P.mode==='brk') label='短休息';
+  else if(P.mode==='lbrk') label='长休息';
+  $('#modeTxt').textContent=label;
+
+  var n=S.tasks.length;
+  $('#counter').textContent = (P.cur>=0 && n) ? ('第 '+(P.cur+1)+' 项 / 共 '+n+' 项') : (n?('共 '+n+' 项'):'');
+
+  var nm;
+  if(P.mode==='brk') nm='休息时间';
+  else if(P.mode==='lbrk') nm='长休息时间';
+  else nm = t ? t.name : '添加任务后开始';
+  $('#tname').textContent=nm;
+
+  var ct='';
+  if(t && (P.mode==='work' || P.mode==='idle')){
+    if(t.ps) ct+='<span><em>计划</em> '+hm(t.ps)+'–'+hm(t.pe)+'</span>';
+    if(t.as) ct+='<span><em>实际</em> '+hm(t.as)+(t.ae?('–'+hm(t.ae)):'–进行中')+'</span>';
+    else ct+='<span><em>实际</em> 未开始</span>';
+    if(P.mode==='work' && P.run) ct+='<span><em>预计</em> '+hm(Date.now()+P.left*1000)+' 结束</span>';
+  }
+  $('#ttime').innerHTML=ct;
+  $('#ttime').hidden=!ct;
+
+  var total=P.total||1, left=P.total?P.left:0;
+  var ts=P.total?fmt(P.left):'00:00';
+  var donePct=P.total?Math.min(1,Math.max(0,(P.total-left)/P.total)):0;
+
+  $('#tnum').textContent=ts;
+  $('#tnum2').textContent=ts;
+  $('#tnum3').textContent=ts;
+  $('#ringFg').style.strokeDashoffset=String(CIRC*(left/total));
+  $('#numFill').style.width=(donePct*100)+'%';
+  $('#barFill').style.width=(donePct*100)+'%';
+  $('#barPct').textContent=Math.round(donePct*100)+'%';
+
+  var sub='';
+  if(P.mode==='work') sub = t ? (t.min+' 分钟计划') : '';
+  else if(P.mode==='brk') sub='喝口水，放松眼睛';
+  else if(P.mode==='lbrk') sub='起来走动，彻底放松';
+  else if(t) sub = t.min+' 分钟 · 待开始';
+  $('#tsub').textContent=sub;
+  $('#tsub2').textContent=sub;
+  $('#tsub3').textContent=sub || '等待开始';
+
+  var style=S.cfg.style||'ring';
+  $('#viewRing').hidden = style!=='ring';
+  $('#viewNum').hidden = style!=='num';
+  $('#viewBar').hidden = style!=='bar';
+
+  var onBreak=(P.mode==='brk'||P.mode==='lbrk');
+  var canAct=!onBreak && (P.mode==='work' || (P.mode==='idle' && P.cur>=0));
+  $('#btnStart').hidden = P.run || onBreak || (P.mode==='work' && P.left<=0);
+  $('#startTxt').textContent = (P.mode==='work' && P.started && P.left>0) ? '继续' : '开始';
+  $('#btnPause').hidden = !(P.run && P.mode==='work');
+  $('#btnDone').hidden = !canAct;
+  $('#btnSkip').hidden = !canAct || locked();
+  $('#btnMore').hidden = !(P.mode==='work' && P.left<=0 && P.cur>=0) || modeOf()==='focus';
+
+  var hint='完成后自动进入休息';
+  if(P.mode==='work' && P.left<=0) hint='时间到：完成、加 5 分钟，或留到明天';
+  else if(P.mode==='work' && P.run) hint='少看手机，时间到会响铃提醒';
+  else if(onBreak) hint='休息结束后会排下一项';
+  $('#hint').textContent=hint;
+
+  $('#stDone').textContent=S.done||0;
+  $('#stFocus').textContent=Math.round((S.focus||0)/60);
+  $('#stOver').textContent=S.overs||0;
+  $('#stLeft').textContent=S.tasks.filter(function(x){ return !x.done && !x.skip; }).length;
+
+  renderList();
+  applyMode();
+  if(onBreak) updateBreakUI();
+
+  if(P.run && P.mode==='work' && t) document.title=ts+' · '+t.name;
+  else if(P.run && onBreak) document.title=ts+' · 休息中';
+  else document.title='专注计时器';
+}
+function renderList(){
+  var box=$('#list');
+  if(!S.tasks.length){
+    box.innerHTML='<p class="empty">还没有任务。在上面加一件要做的事，比如「读 20 页书」。</p>';
+    return;
+  }
+  box.innerHTML=S.tasks.map(function(t,i){
+    var cls='item';
+    if(i===P.cur && !t.done && !t.skip) cls+=' now';
+    if(t.over) cls+=' over';
+    if(t.done) cls+=' done';
+
+    var badge=''+(i+1);
+    if(t.done) badge='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg>';
+    else if(t.over) badge='!';
+    else if(t.skip) badge='—';
+
+    var meta=t.min+' 分钟';
+    if(t.spent>60) meta+=' · 已用 '+Math.round(t.spent/60)+' 分';
+    if(t.done) meta+=' · 已完成';
+    else if(t.over) meta+=' · 超时';
+    else if(t.skip) meta+=' · 已跳过';
+
+    var go=(!t.done && !t.skip)
+      ? '<button class="ibtn" data-act="go" data-i="'+i+'" aria-label="开始这项"><svg class="ic-filled" viewBox="0 0 24 24"><path d="M8 5.2l11 6.8-11 6.8z"/></svg></button>'
+      : '';
+
+    return '<div class="'+cls+'" data-i="'+i+'">'
+      + '<div class="badge">'+badge+'</div>'
+      + '<div class="tinfo"><div class="tname2">'+esc(t.name)+'</div><div class="tmeta">'+meta+'</div>'
+      + '<div class="tline">'+planLine(t, i===P.cur && P.run)+'</div></div>'
+      + '<div class="acts">'+go
+      + '<button class="ibtn del" data-act="del" data-i="'+i+'" aria-label="删除这项"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6l-12 12"/></svg></button>'
+      + '</div></div>';
+  }).join('');
+}
+
+/* ---------------- break panel ---------------- */
+function showBreakPanel(kind){
+  $('#brkChip').hidden=true;
+  var isLong=(kind==='lbrk');
+  $('#brkCard').className='bcard'+(isLong?' long':'');
+  $('#brkKind').textContent=isLong?'长休息':'短休息';
+  $('#brkMsg').textContent=isLong
+    ? '连续完成 '+(S.cfg.lInt||4)+' 项，站起来走一走，把注意力彻底放空。'
+    : '喝口水，伸个懒腰，让眼睛从屏幕上离开一会儿。';
+  var nx=null;
+  for(var i=0;i<S.tasks.length;i++){ if(!S.tasks[i].done && !S.tasks[i].skip){ nx=S.tasks[i]; break; } }
+  $('#brkNext').textContent = nx ? ('下一项：'+nx.name) : '待办已经清空';
+  $('#btnBrkMore').textContent = isLong ? '加 5 分钟' : '加 3 分钟';
+  $('#brkVeil').classList.add('show'); $('#brkChip').hidden=true;
+  updateBreakUI();
+}
+function collapseBreak(){ $('#brkVeil').classList.remove('show'); $('#brkChip').hidden=false; }
+function updateBreakUI(){
+  if(P.mode!=='brk' && P.mode!=='lbrk') return;
+  $('#brkTime').textContent=fmt(P.left);
+  $('#brkChipTime').textContent=fmt(P.left);
+  var p=P.total?Math.max(0,Math.min(1,P.left/P.total)):0;
+  $('#brkFill').style.width=(p*100)+'%';
+}
+function hideBreakPanel(){ $('#brkVeil').classList.remove('show'); $('#brkChip').hidden=true; }
+
+/* ---------------- theme / settings ---------------- */
+function applyTheme(){
+  var th=THEMES[S.cfg.theme]||THEMES[0];
+  var rs=document.documentElement.style;
+  rs.setProperty('--pri',th.p);
+  rs.setProperty('--pri-d',th.d);
+  rs.setProperty('--pri-soft',th.s);
+  var m=document.querySelector('meta[name="theme-color"]');
+  if(!m){ m=document.createElement('meta'); m.name='theme-color'; document.head.appendChild(m); }
+  m.content=th.p;
+}
+function renderSwatches(){
+  $('#swatches').innerHTML=THEMES.map(function(t,i){
+    return '<button class="sw'+(S.cfg.theme===i?' on':'')+'" data-i="'+i+'" title="'+t.n+'" aria-label="'+t.n+'" style="background:'+t.p+'"></button>';
+  }).join('');
+}
+function syncChips(){
+  var v=String($('#minp').value);
+  $$('#durChips .chip').forEach(function(c){ c.classList.toggle('on', c.dataset.m===v); });
+}
+function applySettingsToUI(){
+  $('#setBrk').value=S.cfg.brkMin;
+  $('#setLDur').value=S.cfg.lDur;
+  $('#setLInt').value=S.cfg.lInt;
+  $('#setName').value=S.cfg.name||'';
+  $$('#segStyle button').forEach(function(b){ b.classList.toggle('on', b.dataset.s===(S.cfg.style||'ring')); });
+  $$('#segStore button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===(S.cfg.persist||'keep')); });
+  var sh=$('#storeHint'); if(sh) sh.textContent = (S.cfg.persist==='clear')
+    ? '只在这次使用期间保留，关掉页面或退出应用就消失，本机不留痕迹。'
+    : '记在这台设备上，下次打开还在；换设备不会同步，公开链接里也看不到你的任务。';
+  $$('#segSound button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===(S.sound?'1':'0')); });
+  renderSwatches();
+}
+function syncSoundUI(){
+  $('#toolSound').classList.toggle('muted',!S.sound);
+  $('#toolSound').setAttribute('aria-pressed', S.sound?'true':'false');
+  $('#soundTxt').textContent=S.sound?'声音':'静音';
+  $$('#segSound button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===(S.sound?'1':'0')); });
+}
+function setSound(on,quiet){
+  S.sound=!!on;
+  if(!S.sound) clearAlarms();
+  syncSoundUI();
+  if(S.sound && !quiet){ audioInit(); sndTap(); }
+  save();
+}
+function openDrawer(){
+  applySettingsToUI();
+  $('#drBg').hidden=false;
+  requestAnimationFrame(function(){ $('#drBg').classList.add('show'); });
+  $('#drawer').classList.add('open');
+}
+function closeDrawer(){
+  $('#drBg').classList.remove('show');
+  $('#drawer').classList.remove('open');
+  setTimeout(function(){ $('#drBg').hidden=true; },280);
+}
+
+/* ---------------- summary ---------------- */
+function openSum(){
+  var d=new Date();
+  var done=S.done||0, min=Math.round((S.focus||0)/60), over=S.overs||0;
+  var total=S.tasks.length;
+  var finished=S.tasks.filter(function(t){ return t.done; }).length;
+  var rate= total ? Math.round(finished/total*100) : 0;
+
+  $('#sumName').textContent=(S.cfg.name||'我')+'的专注';
+  $('#sumDate').textContent=(d.getMonth()+1)+' 月 '+d.getDate()+' 日 · 今日记录';
+  $('#sumDone').textContent=done;
+  $('#sumMin').textContent=min;
+  $('#sumOver').textContent=over;
+  $('#sumRate').textContent=rate+'%';
+
+  var planMin=S.tasks.reduce(function(a,t){ return a+(t.min||0); },0);
+  var actMin=Math.round((S.focus||0)/60);
+  $('#sumTime').textContent='计划 '+planMin+' 分钟 · 实际 '+actMin+' 分钟';
+
+  var msg='';
+  if(!total) msg='今天还没有记录。先加一件 25 分钟的小事，开个头。';
+  else if(rate>=100) msg='全部完成，状态在线。这样的节奏值得保持。';
+  else if(rate>=70) msg='完成了一大半，剩下的留到明天也完全来得及。';
+  else if(done>0) msg='已经完成 '+done+' 项。先做一件事，节奏会自己起来。';
+  else msg='还没有完成的项。先专注 25 分钟，感受一下进入状态的感觉。';
+  $('#sumMsg').textContent=msg;
+  $('#sumOv').classList.add('show');
+}
+function shareSum(){
+  var el=$('#sumCard');
+  if(!window.html2canvas){ toast('分享图组件没加载成功，直接截图也可以'); return; }
+  toast('正在生成分享图');
+  html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false}).then(function(cvs){
+    var a=document.createElement('a');
+    a.href=cvs.toDataURL('image/png');
+    a.download='专注记录-'+dk()+'.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('分享图已生成：没弹出保存就截图保存',2600);
+  }).catch(function(){ toast('生成失败，直接截图也可以'); });
+}
+
+/* ---------------- board ---------------- */
+function getBoard(){
+  try{ var b=JSON.parse(localStorage.getItem(BKEY)); return Array.isArray(b)?b:[]; }catch(e){ return []; }
+}
+function setBoard(b){ if(S.cfg.persist==='clear') return; try{ localStorage.setItem(BKEY, JSON.stringify(b.slice(0,20))); }catch(e){} }
+function renderBoard(){
+  var mine={n:(S.cfg.name||'我'),m:Math.round((S.focus||0)/60),me:true};
+  var others=getBoard().filter(function(x){ return x && x.n && x.n!==mine.n && x.m>0; });
+  var all=[mine].concat(others).sort(function(a,b){ return b.m-a.m; });
+  var max=1;
+  all.forEach(function(x){ if(x.m>max) max=x.m; });
+  if(!all.length){ $('#boardList').innerHTML='<p class="empty">还没有数据</p>'; return; }
+  $('#boardList').innerHTML=all.slice(0,8).map(function(x,i){
+    var w=Math.round(x.m/max*100);
+    return '<div class="brow">'
+      + '<div class="brank">'+(i+1)+'</div>'
+      + '<div class="binfo"><div class="bname">'+esc(x.n)+(x.me?'<i>本机</i>':'')+'</div>'
+      + '<div class="bdet">'+x.m+' 分钟</div>'
+      + '<div class="bbar"><div style="width:'+w+'%"></div></div></div>'
+      + '</div>';
+  }).join('');
+}
+
+/* ---------------- effects ---------------- */
+function toast(msg,dur){
+  var el=$('#toast');
+  el.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ el.classList.remove('show'); },dur||2300);
+}
+/* 视觉提醒：声音被系统屏蔽时也能察觉 */
+function flash(kind){
+  var el=$('#flash');
+  if(!el) return;
+  el.className='';
+  void el.offsetWidth;
+  el.className=kind||'go';
+}
+function confetti(){
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var cv=$('#confetti'), ctx=cv.getContext('2d');
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var W=window.innerWidth, H=window.innerHeight;
+  cv.width=W*dpr; cv.height=H*dpr;
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  var th=THEMES[S.cfg.theme]||THEMES[0];
+  var cols=[th.p,'#10b981','#f59e0b','#ef4444','#8b5cf6'];
+  var parts=[];
+  for(var i=0;i<44;i++){
+    parts.push({
+      x:W/2+(Math.random()-0.5)*110,
+      y:H*0.42+(Math.random()-0.5)*50,
+      vx:(Math.random()-0.5)*9,
+      vy:-Math.random()*11-4,
+      g:0.34+Math.random()*0.28,
+      r:3+Math.random()*4,
+      a:1,
+      rot:Math.random()*6,
+      vr:(Math.random()-0.5)*0.34,
+      c:cols[Math.floor(Math.random()*cols.length)]
+    });
+  }
+  var last=performance.now();
+  function loop(now){
+    var dt=Math.min(2,(now-last)/16); last=now;
+    ctx.clearRect(0,0,W,H);
+    var alive=false;
+    parts.forEach(function(p){
+      p.vy+=p.g*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.a-=0.012*dt; p.rot+=p.vr*dt;
+      if(p.a>0){
+        alive=true;
+        ctx.save();
+        ctx.globalAlpha=Math.max(0,p.a);
+        ctx.translate(p.x,p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle=p.c;
+        ctx.fillRect(-p.r/2,-p.r,p.r,p.r*2);
+        ctx.restore();
+      }
+    });
+    if(alive) requestAnimationFrame(loop);
+    else ctx.clearRect(0,0,W,H);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- events ---------------- */
+function bind(){
+  $('#addBtn').addEventListener('click',addTask);
+  $('#inp').addEventListener('keydown',function(e){ if(e.key==='Enter') addTask(); });
+  $('#minp').addEventListener('input',syncChips);
+
+  $('#durChips').addEventListener('click',function(e){
+    if(guardEdit()) return;
+    var c=e.target.closest('.chip'); if(!c) return;
+    $('#minp').value=c.dataset.m; syncChips(); sndTap();
+  });
+  $('#scenes').addEventListener('click',function(e){
+    if(guardEdit()) return;
+    var c=e.target.closest('.scene'); if(!c) return;
+    $('#inp').value=c.dataset.n || '';
+    $('#minp').value=c.dataset.m || 25;
+    syncChips(); $('#inp').focus(); sndTap();
+  });
+
+  $('#btnStart').addEventListener('click',startT);
+  $('#btnPause').addEventListener('click',pauseT);
+  $('#btnDone').addEventListener('click',doneT);
+  $('#btnSkip').addEventListener('click',skipT);
+  $('#btnMore').addEventListener('click',extendWork);
+
+  $('#btnBrkGo').addEventListener('click',endBreak);
+  $('#brkHide').addEventListener('click',collapseBreak);
+  $('#brkChip').addEventListener('click',function(){ if(P.mode==='brk'||P.mode==='lbrk') showBreakPanel(P.mode); });
+  $('#btnBrkMore').addEventListener('click',function(){ addBreakTime(P.mode==='lbrk'?300:180); });
+
+  $('#list').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-act]');
+    if(b){
+      e.stopPropagation();
+      var i=parseInt(b.dataset.i,10);
+      if(b.dataset.act==='go') startFrom(i); else delTask(i);
+      return;
+    }
+    var row=e.target.closest('.item');
+    if(row){
+      var k=parseInt(row.dataset.i,10);
+      if(locked()){ toast('正在专注，计划已锁定；休息或结束后再调整'); return; }
+      selectTask(k); sndTap();
+    }
+  });
+
+  $('#toolSound').addEventListener('click',function(){ setSound(!S.sound); });
+  $('#toolLook').addEventListener('click',openDrawer);
+  $('#modetag').addEventListener('click',openDrawer);
+  $('#drClose').addEventListener('click',closeDrawer);
+  $('#drBg').addEventListener('click',closeDrawer);
+
+  $('#segMode').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    if(locked() && b.dataset.m!=='focus'){ toast('专注中不能换模式，休息或结束后再改'); return; }
+    S.cfg.mode=b.dataset.m; applyMode(true); draw(); save(); sndTap();
+    toast(MODE_HINT[S.cfg.mode]||'');
+  });
+  $('#segStyle').addEventListener('click',function(e){
+    if(guardEdit()) return;
+    var b=e.target.closest('button'); if(!b) return;
+    S.cfg.style=b.dataset.s;
+    $$('#segStyle button').forEach(function(x){ x.classList.toggle('on', x===b); });
+    draw(); save(); sndTap();
+  });
+  $('#swatches').addEventListener('click',function(e){
+    if(guardEdit()) return;
+    var b=e.target.closest('.sw'); if(!b) return;
+    S.cfg.theme=parseInt(b.dataset.i,10);
+    applyTheme(); renderSwatches(); draw(); save(); sndTap();
+  });
+  $('#soundTest').addEventListener('click',function(){
+    if(!S.sound) setSound(true,true);
+    audioInit(); sndDone();
+    toast('试听：这是完成提醒的三声“嘀嘀嘀”');
+  });
+  $('#segStore').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    S.cfg.persist=b.dataset.v;
+    if(S.cfg.persist==='clear'){
+      clearTimeout(saveTimer); saveTimer=null;
+      try{ localStorage.removeItem(KEY); localStorage.removeItem(BKEY); }catch(err){}
+      applySettingsToUI(); save(); toast('已改为退出即清空，本机记录已删除');
+    }else{
+      save(); applySettingsToUI(); toast('已改为保存在本机');
+    }
+  });
+  $('#wipeBtn').addEventListener('click',function(){
+    wiping=true;
+    clearTimeout(saveTimer); saveTimer=null; clearTimeout(breakTimer); breakTimer=null;
+    try{ localStorage.removeItem(KEY); localStorage.removeItem(BKEY); }catch(err){}
+    toast('本机记录已清除');
+    setTimeout(function(){ location.reload(); },600);
+  });
+  $('#segSound').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    setSound(b.dataset.v==='1');
+  });
+
+  $('#setBrk').addEventListener('change',function(){
+    if(guardEdit()){ applySettingsToUI(); return; }
+    var v=parseInt(this.value,10); if(!v||v<1) v=5; if(v>30) v=30;
+    S.cfg.brkMin=v; this.value=v; replan(); draw(); save(); toast('短休息设为 '+v+' 分钟');
+  });
+  $('#setLDur').addEventListener('change',function(){
+    if(guardEdit()){ applySettingsToUI(); return; }
+    var v=parseInt(this.value,10); if(!v||v<5) v=15; if(v>60) v=60;
+    S.cfg.lDur=v; this.value=v; replan(); draw(); save(); toast('长休息设为 '+v+' 分钟');
+  });
+  $('#setLInt').addEventListener('change',function(){
+    if(guardEdit()){ applySettingsToUI(); return; }
+    var v=parseInt(this.value,10); if(!v||v<2) v=4; if(v>10) v=10;
+    S.cfg.lInt=v; this.value=v; replan(); draw(); save(); toast('每完成 '+v+' 项进入长休息');
+  });
+  $('#setName').addEventListener('change',function(){
+    if(guardEdit()){ applySettingsToUI(); return; }
+    S.cfg.name=(this.value||'').trim(); S.cfg.name=S.cfg.name.slice(0,12); save();
+  });
+
+  $('#toolSum').addEventListener('click',openSum);
+  $('#sumClose').addEventListener('click',function(){ $('#sumOv').classList.remove('show'); });
+  $('#sumSave').addEventListener('click',shareSum);
+
+  $('#toolBoard').addEventListener('click',function(){
+    renderBoard(); $('#boardOv').classList.add('show');
+  });
+  $('#boardClose').addEventListener('click',function(){ $('#boardOv').classList.remove('show'); });
+  $('#boardAdd').addEventListener('click',function(){
+    var n=($('#boardName').value||'').trim();
+    var m=parseInt($('#boardMin').value,10);
+    if(!n){ toast('写一下伙伴的名字'); return; }
+    if(!m||m<1){ toast('填一下分钟数'); return; }
+    var b=getBoard(); b.push({n:n.slice(0,12),m:Math.max(1,Math.min(1440,m))}); setBoard(b);
+    $('#boardName').value=''; $('#boardMin').value='';
+    renderBoard(); toast('已加入：'+n);
+  });
+
+  document.addEventListener('keydown',function(e){
+    var tag=(document.activeElement&&document.activeElement.tagName)||'';
+    if(e.code==='Space' && !/INPUT|TEXTAREA|SELECT/.test(tag)){
+      if($('#drawer').classList.contains('open')) return;
+      if($('#sumOv').classList.contains('show')) return;
+      if($('#boardOv').classList.contains('show')) return;
+      if($('#brkVeil').classList.contains('show')) return;
+      e.preventDefault();
+      if(P.run && P.mode==='work') pauseT(); else startT();
+    }
+  });
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden){ if(rollDay()) draw(); if(P.run) tick(); }
+  });
+  window.addEventListener('pointerdown',function(){ audioInit(); },{once:true});
+  window.addEventListener('resize',function(){
+    var cv=$('#confetti'); cv.width=cv.width;
+  });
+}
+
+/* ---------------- init ---------------- */
+function init(){
+  updateHeader();
+  applyTheme(); syncSoundUI(); applySettingsToUI(); syncChips();
+  bind();
+  replan();
+  if(S.tasks.length && S.tasks.some(function(t){ return !t.done && !t.skip; })) pickNext();
+  draw();
+}
+init();
+/* 每分钟兜底检查跨天（即使一直没操作，凌晨后也会自动翻页） */
+setInterval(function(){ if(rollDay()){ draw(); save(); } },60000);
+})();
+</script>
+</body>
+</html>
