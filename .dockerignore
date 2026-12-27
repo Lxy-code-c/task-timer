@@ -1,0 +1,9 @@
+.git
+.github
+android
+screenshots
+node_modules
+*.apk
+*.idsig
+*.png
+README.md

@@ -1,0 +1,30 @@
+# 一条命令起服务（默认映射到宿主机 8080 端口）
+#   docker compose up -d
+# 用已构建好的镜像（不从源码 build）时，注释掉 build 段即可
+services:
+  task-timer:
+    image: ghcr.io/lxy-code-c/task-timer:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: task-timer
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

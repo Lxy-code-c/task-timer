@@ -325,6 +325,8 @@ body.m-simple h1{font-size:26px}
 .modetag svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
 body.m-simple .modetag{font-size:13px;padding:6px 12px}
 #wipeBtn{color:#b42318;margin-top:2px}
+.bakrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.bakrow .btn{height:38px;font-size:13px}
 body.m-simple .bmsg,body.m-simple .bnext{font-size:14px}
 body.m-simple .bctrls .btn{height:52px;font-size:16px}
 
@@ -632,6 +634,11 @@ body.m-simple .bctrls .btn{height:52px;font-size:16px}
       <button data-v="clear">退出即清空</button>
     </div>
     <p class="fhint" id="storeHint"></p>
+    <div class="bakrow">
+      <button class="btn btn-soft" id="expBtn">导出备份</button>
+      <button class="btn btn-soft" id="impBtn">导入备份</button>
+    </div>
+    <input type="file" id="impFile" accept=".json,application/json" hidden />
     <button class="btn btn-soft wide" id="wipeBtn">立即清除本机记录</button>
   </div>
 
@@ -662,6 +669,7 @@ body.m-simple .bctrls .btn{height:52px;font-size:16px}
         <div class="sumbox"><b id="sumRate">0%</b><span>完成率</span></div>
       </div>
       <p class="sumtime" id="sumTime"></p>
+      <p class="sumtime" id="sumPlan"></p>
       <p class="summsg" id="sumMsg"></p>
       <button class="btn btn-pri wide" id="sumSave">保存分享图</button>
       <button class="btn btn-soft wide" id="sumClose">关闭</button>
@@ -1335,7 +1343,7 @@ function applySettingsToUI(){
   $$('#segStore button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===(S.cfg.persist||'keep')); });
   var sh=$('#storeHint'); if(sh) sh.textContent = (S.cfg.persist==='clear')
     ? '只在这次使用期间保留，关掉页面或退出应用就消失，本机不留痕迹。'
-    : '记在这台设备上，下次打开还在；换设备不会同步，公开链接里也看不到你的任务。';
+    : '记在这台设备上，下次打开还在；换设备用“导出备份→导入备份”带走，公开链接里看不到你的任务。';
   $$('#segSound button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===(S.sound?'1':'0')); });
   renderSwatches();
 }
@@ -1383,6 +1391,27 @@ function openSum(){
   var actMin=Math.round((S.focus||0)/60);
   $('#sumTime').textContent='计划 '+planMin+' 分钟 · 实际 '+actMin+' 分钟';
 
+  /* 计划区间 vs 实际区间 + 平均偏差 */
+  var timed=S.tasks.filter(function(t){ return t.ps&&t.pe; });
+  var acted=S.tasks.filter(function(t){ return t.as&&t.ae; });
+  var line='';
+  if(timed.length){
+    var p0=Math.min.apply(null,timed.map(function(t){ return t.ps; }));
+    var p1=Math.max.apply(null,timed.map(function(t){ return t.pe; }));
+    line='计划 '+hm(p0)+'–'+hm(p1);
+    if(acted.length){
+      var a0=Math.min.apply(null,acted.map(function(t){ return t.as; }));
+      var a1=Math.max.apply(null,acted.map(function(t){ return t.ae; }));
+      line+=' · 实际 '+hm(a0)+'–'+hm(a1);
+    }
+  }
+  var devs=S.tasks.filter(function(t){ return t.ps&&t.as; }).map(function(t){ return (t.as-t.ps)/60000; });
+  if(devs.length){
+    var avg=devs.reduce(function(a,b){ return a+b; },0)/devs.length, r=Math.round(Math.abs(avg));
+    line+=(line?' · ':'')+(r<1?'基本按计划开动':('平均'+(avg>0?'晚':'早')+' '+r+' 分开动'));
+  }
+  var sp=$('#sumPlan'); sp.textContent=line; sp.hidden=!line;
+
   var msg='';
   if(!total) msg='今天还没有记录。先加一件 25 分钟的小事，开个头。';
   else if(rate>=100) msg='全部完成，状态在线。这样的节奏值得保持。';
@@ -1403,6 +1432,49 @@ function shareSum(){
     document.body.appendChild(a); a.click(); a.remove();
     toast('分享图已生成：没弹出保存就截图保存',2600);
   }).catch(function(){ toast('生成失败，直接截图也可以'); });
+}
+
+/* ---------------- 备份：导出 / 导入 ---------------- */
+function exportBackup(){
+  try{
+    rollDay();
+    var pack={app:'task-timer',ver:5,exported:new Date().toISOString(),state:S,board:getBoard()};
+    var blob=new Blob([JSON.stringify(pack)],{type:'application/json'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download='task-timer-backup-'+dk()+'.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} },4000);
+    toast('备份已导出，换设备后导入即可');
+  }catch(e){ toast('导出失败，请重试'); }
+}
+function importBackup(file){
+  if(locked()){ toast('专注中不能导入，休息或结束后再试'); return; }
+  if(file.size>1024*1024){ toast('文件太大，不是有效的备份'); return; }
+  var rd=new FileReader();
+  rd.onload=function(){
+    var pack;
+    try{ pack=JSON.parse(String(rd.result||'')); }catch(e){ toast('这个文件不是备份文件'); return; }
+    if(!pack||pack.app!=='task-timer'||!pack.state||!Array.isArray(pack.state.tasks)){ toast('这个文件不是备份文件'); return; }
+    var st=pack.state;
+    st.cfg=(st.cfg&&typeof st.cfg==='object')?st.cfg:{};
+    st.cfg.persist='keep';   /* 导入后默认留在本机，否则刷新就没了 */
+    st.date=dk(); st.done=0; st.focus=0; st.overs=0; st.anchor=0;
+    st.tasks=st.tasks.filter(function(t){ return t&&typeof t==='object'&&t.name; }).slice(0,100);
+    st.tasks.forEach(function(t){
+      t.done=false; t.over=false; t.skip=false; t.spent=0; t.quick=false; t.overBefore=false;
+      t.ps=t.pe=t.as=t.ae=t.au=null;
+    });
+    wiping=false;
+    try{
+      localStorage.setItem(KEY,JSON.stringify(st));
+      if(Array.isArray(pack.board)) localStorage.setItem(BKEY,JSON.stringify(pack.board.slice(0,20)));
+    }catch(e){ toast('写入本机失败，可能存储空间不足'); return; }
+    toast('已导入 '+st.tasks.length+' 项任务，正在重新载入');
+    setTimeout(function(){ location.reload(); },700);
+  };
+  rd.onerror=function(){ toast('读取文件失败'); };
+  rd.readAsText(file);
 }
 
 /* ---------------- board ---------------- */
@@ -1581,8 +1653,13 @@ function bind(){
       save(); applySettingsToUI(); toast('已改为保存在本机');
     }
   });
-  $('#wipeBtn').addEventListener('click',function(){
-    wiping=true;
+  $('#expBtn').addEventListener('click',exportBackup);
+  $('#impBtn').addEventListener('click',function(){ $('#impFile').click(); });
+  $('#impFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0]; if(!f) return;
+    importBackup(f); this.value='';
+  });
+  $('#wipeBtn').addEventListener('click',function(){    wiping=true;
     clearTimeout(saveTimer); saveTimer=null; clearTimeout(breakTimer); breakTimer=null;
     try{ localStorage.removeItem(KEY); localStorage.removeItem(BKEY); }catch(err){}
     toast('本机记录已清除');
